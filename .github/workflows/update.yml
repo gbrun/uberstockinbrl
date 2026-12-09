@@ -2,7 +2,9 @@ name: Atualizar cotações e publicar
 
 on:
   schedule:
-    - cron: "*/5 * * * *"   # o GitHub roda a cada ~5–15 min, conforme a fila
+    # Seg–sex, 13h–21h59 UTC: cobre o pregão da NYSE no horário de verão e no de inverno.
+    # O passo "Pregão aberto?" filtra o horário exato em Nova York.
+    - cron: "*/5 13-21 * * 1-5"
   workflow_dispatch:
   push:
     branches: [main]
@@ -24,27 +26,48 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - name: Pregão aberto?
+        id: gate
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          ny = datetime.now(ZoneInfo("America/New_York"))
+          mins = ny.hour * 60 + ny.minute
+          # 9h25 a 16h15 em Nova York: pega a abertura e o preço de fechamento.
+          aberto = ny.weekday() < 5 and 9 * 60 + 25 <= mins <= 16 * 60 + 15
+          print(f"run={'true' if aberto else 'false'}")
+          PY
+
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
 
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements.txt
 
       - name: Instalar dependências
+        if: steps.gate.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Buscar dados no Yahoo Finance
+        if: steps.gate.outputs.run == 'true'
         run: python scripts/fetch_data.py site/data.json
 
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.run == 'true'
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.run == 'true'
         with:
           path: site
 
       - id: deploy
+        if: steps.gate.outputs.run == 'true'
         uses: actions/deploy-pages@v4
 
       # O GitHub desliga agendamentos de repositórios sem atividade há 60 dias.

@@ -5,7 +5,7 @@ Página estática que mostra a ação da Uber (UBER, NYSE) convertida para reais
 ## Como funciona
 
 - `scripts/fetch_data.py` busca no Yahoo Finance a cotação da UBER, o câmbio USD/BRL (`BRL=X`) e as notícias, e grava `site/data.json`. Só usa a biblioteca padrão do Python.
-- `.github/workflows/update.yml` roda esse script a cada ~5–15 minutos (agendamento do GitHub) e publica a pasta `site/` no GitHub Pages. Não faz commits: os dados vão só para o site publicado.
+- `.github/workflows/update.yml` roda esse script a cada ~5–15 minutos durante o pregão da NYSE (seg–sex, 9h25–16h15 de Nova York) e publica a pasta `site/` no GitHub Pages. Não faz commits: os dados vão só para o site publicado.
 - `site/index.html` lê o `data.json` e se atualiza sozinha a cada minuto com a página aberta.
 
 ## Configuração (uma vez)
