@@ -40,17 +40,21 @@ def get_json(url, tries=3):
 
 
 def chart(symbol, interval, rng):
-    q = urllib.parse.urlencode({"interval": interval, "range": rng, "includePrePost": "false"})
-    data = get_json(f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?{q}")
-    res = (data.get("chart") or {}).get("result") or []
-    if not res:
-        err = (data.get("chart") or {}).get("error")
-        raise RuntimeError(f"Sem dados para {symbol} {interval}/{rng}: {err}")
-    r = res[0]
-    ts = r.get("timestamp") or []
-    closes = ((r.get("indicators") or {}).get("quote") or [{}])[0].get("close") or []
-    points = [(int(t), float(c)) for t, c in zip(ts, closes) if c is not None]
-    return r.get("meta") or {}, points
+    """Usa o yfinance, que se apresenta como navegador e lida com o cookie do Yahoo."""
+    import yfinance as yf
+    last = None
+    for i in range(3):
+        try:
+            t = yf.Ticker(symbol)
+            df = t.history(period=rng, interval=interval, prepost=False, auto_adjust=False)
+            if df is None or df.empty:
+                raise RuntimeError("resposta vazia")
+            points = [(int(ts.timestamp()), float(c)) for ts, c in zip(df.index, df["Close"]) if c == c]
+            return (t.history_metadata or {}), points
+        except Exception as e:  # noqa: BLE001
+            last = e
+            time.sleep(5 * (i + 1))
+    raise RuntimeError(f"Sem dados para {symbol} {interval}/{rng}: {last}")
 
 
 def join(stock_pts, fx_pts):
@@ -68,14 +72,14 @@ def join(stock_pts, fx_pts):
 
 
 def news(query, count=8):
-    q = urllib.parse.urlencode({"q": query, "quotesCount": 0, "newsCount": count, "enableFuzzyQuery": "false"})
     try:
-        data = get_json(f"https://query1.finance.yahoo.com/v1/finance/search?{q}")
+        import yfinance as yf
+        raw = yf.Search(query, max_results=0, news_count=count).news or []
     except Exception as e:  # noqa: BLE001
         print(f"aviso: notícias de {query} falharam: {e}", file=sys.stderr)
         return []
     items = []
-    for n in data.get("news") or []:
+    for n in raw:
         link = n.get("link") or ""
         if not link.startswith(("https://", "http://")):
             continue
