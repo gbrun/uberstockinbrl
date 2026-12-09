@@ -57,6 +57,25 @@ def chart(symbol, interval, rng):
     raise RuntimeError(f"Sem dados para {symbol} {interval}/{rng}: {last}")
 
 
+def epoch(v):
+    """Converte o que o yfinance devolve (Timestamp, datetime ou número) em segundos Unix."""
+    if v is None:
+        return None
+    if hasattr(v, "timestamp"):
+        return int(v.timestamp())
+    try:
+        return int(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return None
+
+
 def join(stock_pts, fx_pts):
     """Para cada ponto da ação, usa o último câmbio até aquele instante."""
     fx_t = [t for t, _ in fx_pts]
@@ -87,7 +106,7 @@ def news(query, count=8):
             "title": n.get("title") or "",
             "publisher": n.get("publisher") or "",
             "link": link,
-            "time": n.get("providerPublishTime"),
+            "time": epoch(n.get("providerPublishTime")),
         })
     return items
 
@@ -100,7 +119,8 @@ def main():
     fx_meta, _ = chart(FX, "5m", "1d")
 
     tp = (stock_meta.get("currentTradingPeriod") or {}).get("regular") or {}
-    is_open = bool(tp) and tp.get("start", 0) <= now < tp.get("end", 0)
+    start, end = epoch(tp.get("start")), epoch(tp.get("end"))
+    is_open = bool(start and end) and start <= now < end
 
     series = {}
     for key, (interval, rng_s, rng_f) in PERIODS.items():
@@ -112,12 +132,12 @@ def main():
     data = {
         "generated_at": now,
         "quote": {
-            "uber_usd": stock_meta.get("regularMarketPrice"),
-            "uber_prev": stock_meta.get("chartPreviousClose") or stock_meta.get("previousClose"),
-            "uber_time": stock_meta.get("regularMarketTime"),
-            "usdbrl": fx_meta.get("regularMarketPrice"),
-            "usdbrl_prev": fx_meta.get("chartPreviousClose") or fx_meta.get("previousClose"),
-            "usdbrl_time": fx_meta.get("regularMarketTime"),
+            "uber_usd": num(stock_meta.get("regularMarketPrice")),
+            "uber_prev": num(stock_meta.get("chartPreviousClose") or stock_meta.get("previousClose")),
+            "uber_time": epoch(stock_meta.get("regularMarketTime")),
+            "usdbrl": num(fx_meta.get("regularMarketPrice")),
+            "usdbrl_prev": num(fx_meta.get("chartPreviousClose") or fx_meta.get("previousClose")),
+            "usdbrl_time": epoch(fx_meta.get("regularMarketTime")),
             "market_open": is_open,
         },
         "series": series,
