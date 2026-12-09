@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UBER em reais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1d1f22);--ink:light-dark(#111214,#ececee);
+  --muted:light-dark(#5d6068,#a0a3ab);--line:light-dark(#d3d5da,#2c2f34);--accent:#ff4f00;--fx:light-dark(#2f5fd0,#7aa2ff);
+  --ok:light-dark(#0f7b3f,#4cc38a);--bad:light-dark(#c2262e,#ff6b6b)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;gap:28px}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
+.lede{margin:8px 0 0;color:var(--muted);max-width:70ch}
+.lede b{color:var(--ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+@media(min-width:780px){.tiles{grid-template-columns:1.4fr 1fr 1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+.card h2{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--muted)}
+.big{font-size:clamp(34px,6vw,50px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mid{font-size:clamp(26px,4vw,32px);font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chg{margin-top:6px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:1.3em}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.bar{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{font:inherit;font-size:14px;font-weight:500;color:var(--muted);background:transparent;border:0;border-inline-end:1px solid var(--line);min-height:40px;min-width:46px;padding:0 14px;cursor:pointer}
+.seg button:last-child{border-inline-end:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:0}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:6px}
+.fig{position:relative;height:320px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{fill:var(--muted);font:12px Geist,system-ui,sans-serif}
+.empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:14px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0/.15);border-radius:8px;padding:7px 10px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;z-index:2}
+.tip span{display:block;color:var(--muted)}
+.var{margin:0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.var b{font-weight:600;white-space:nowrap}
+.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.news h2{font-size:20px;font-weight:600;margin:0 0 8px}
+.news ul{list-style:none;margin:0;padding:0}
+.news li{padding:11px 0;border-top:1px solid var(--line)}
+.news li:last-child{border-bottom:1px solid var(--line)}
+.news a{color:var(--ink);text-decoration:none;font-weight:500;line-height:1.35}
+.news a:hover{text-decoration:underline}
+.news small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.foot{font-size:13px;color:var(--muted);margin:0;max-width:80ch}
+@media(prefers-reduced-motion:no-preference){.fig svg path.line{transition:opacity .3s}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>UBER em reais</h1>
+    <p class="lede">Uma ação da Uber vale <b id="l-brl">—</b>: <b id="l-usd">—</b> × <b id="l-fx">—</b> por dólar. <span id="l-mkt"></span></p>
+  </header>
+
+  <section class="tiles" aria-label="Cotações">
+    <div class="card"><h2>UBER em R$</h2><div class="big" id="t-brl">—</div><div class="chg" id="t-brl-c"></div></div>
+    <div class="card"><h2>UBER em US$ (NYSE)</h2><div class="mid" id="t-usd">—</div><div class="chg" id="t-usd-c"></div></div>
+    <div class="card"><h2>Dólar (USD/BRL)</h2><div class="mid" id="t-fx">—</div><div class="chg" id="t-fx-c"></div></div>
+  </section>
+
+  <section style="display:grid;gap:10px" aria-label="Gráfico">
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Período">
+        <button type="button" data-p="1d">1D</button><button type="button" data-p="1w">1S</button><button type="button" data-p="1m">1M</button><button type="button" data-p="6m">6M</button><button type="button" data-p="1y">1A</button><button type="button" data-p="5y">5A</button>
+      </div>
+      <div class="seg" role="group" aria-label="Exibição">
+        <button type="button" data-m="brl">Em R$</button><button type="button" data-m="usdfx">US$ × câmbio</button>
+      </div>
+    </div>
+    <p class="legend" id="leg-brl"><span><i style="background:var(--accent)"></i>UBER em R$</span></p>
+    <p class="legend" id="leg-usdfx" hidden><span><i style="background:var(--accent)"></i>UBER em US$ (eixo esquerdo)</span><span><i style="background:var(--fx)"></i>Dólar em R$ (eixo direito)</span></p>
+    <div class="fig" id="fig"><div class="empty">Carregando…</div></div>
+    <p class="var">No período: UBER em R$ <b id="v-brl">—</b> · em US$ <b id="v-usd">—</b> · dólar <b id="v-fx">—</b></p>
+  </section>
+
+  <section class="news" aria-label="Notícias">
+    <div><h2>Notícias da Uber</h2><ul id="n-uber"><li><small>Carregando…</small></li></ul></div>
+    <div><h2>Notícias do dólar</h2><ul id="n-dolar"><li><small>Carregando…</small></li></ul></div>
+  </section>
+
+  <p class="foot">Dados do Yahoo Finance, atualizados por uma automação do GitHub a cada 5–15 minutos (dados de <span id="f-gen">—</span>). Horários no fuso do seu navegador. Em 1D e 1S, cada ponto usa o dólar daquele momento; nos períodos maiores, o último fechamento do dólar até aquela data. A variação em R$ compara com o fechamento anterior da ação × o fechamento anterior do dólar.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script>
+{
+  const brl = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+  const usd = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'USD'});
+  const fx4 = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL', minimumFractionDigits: 4, maximumFractionDigits: 4});
+  const pct = new Intl.NumberFormat('pt-BR', {signDisplay: 'always', minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const dt = (s) => new Date(s * 1000).toLocaleString('pt-BR', {dateStyle: 'short', timeStyle: 'short'});
+  const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const $ = (id) => document.getElementById(id);
+  const set = (id, txt) => { const e = $(id); if (e) e.textContent = txt; };
+
+  let state = {p: '1d', m: 'brl'};
+  try { state = {...state, ...JSON.parse(localStorage.getItem('uberbrl') || '{}')}; } catch (e) {}
+  let DATA = null;
+
+  const signed = (id, a, p, fmt, label) => {
+    const e = $(id); e.classList.remove('up', 'down');
+    if (a == null || !isFinite(a)) { e.textContent = ''; return; }
+    e.classList.add(p >= 0 ? 'up' : 'down');
+    e.textContent = `${a >= 0 ? '+' : '−'}${fmt(Math.abs(a))} (${pct.format(p)}%) ${label}`;
+  };
+
+  function renderQuote() {
+    const q = DATA.quote;
+    const now = q.uber_usd * q.usdbrl, prev = q.uber_prev * q.usdbrl_prev;
+    set('l-brl', brl.format(now)); set('l-usd', usd.format(q.uber_usd)); set('l-fx', fx4.format(q.usdbrl));
+    set('l-mkt', q.market_open ? 'Bolsa de Nova York aberta.' : `Bolsa de Nova York fechada; preço de ${dt(q.uber_time)}, só o dólar está mudando.`);
+    set('t-brl', brl.format(now)); set('t-usd', usd.format(q.uber_usd)); set('t-fx', fx4.format(q.usdbrl));
+    signed('t-brl-c', now - prev, (now / prev - 1) * 100, (v) => brl.format(v), 'vs. fechamento anterior');
+    signed('t-usd-c', q.uber_usd - q.uber_prev, (q.uber_usd / q.uber_prev - 1) * 100, (v) => usd.format(v), 'vs. fechamento anterior');
+    signed('t-fx-c', q.usdbrl - q.usdbrl_prev, (q.usdbrl / q.usdbrl_prev - 1) * 100, (v) => fx4.format(v), 'vs. fechamento anterior');
+    set('f-gen', dt(DATA.generated_at));
+  }
+
+  function renderNews() {
+    for (const [key, id] of [['uber', 'n-uber'], ['dolar', 'n-dolar']]) {
+      const ul = $(id); ul.replaceChildren();
+      const list = (DATA.news && DATA.news[key]) || [];
+      if (!list.length) { const li = document.createElement('li'); const s = document.createElement('small'); s.textContent = 'Nenhuma notícia recente.'; li.append(s); ul.append(li); continue; }
+      for (const n of list.slice(0, 6)) {
+        if (!/^https?:\/\//.test(n.link || '')) continue;
+        const li = document.createElement('li');
+        const a = document.createElement('a'); a.href = n.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n.title;
+        const s = document.createElement('small'); s.textContent = `${n.publisher || ''}${n.time ? ' · ' + dt(n.time) : ''}`;
+        li.append(a, s); ul.append(li);
+      }
+    }
+  }
+
+  function renderChart() {
+    const fig = $('fig');
+    for (const b of document.querySelectorAll('[data-p]')) b.setAttribute('aria-pressed', String(b.dataset.p === state.p));
+    for (const b of document.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed', String(b.dataset.m === state.m));
+    $('leg-brl').hidden = state.m !== 'brl'; $('leg-usdfx').hidden = state.m !== 'usdfx';
+    fig.replaceChildren();
+    const raw = DATA && DATA.series && DATA.series[state.p];
+    if (!raw || raw.length < 2) { const m = document.createElement('div'); m.className = 'empty'; m.textContent = DATA ? 'Sem dados para este período.' : 'Carregando…'; fig.append(m); return; }
+    const rows = raw.map(([t, u, f], i) => ({i, x: new Date(t * 1000), usd: u, fx: f, brl: u * f}));
+    const a = rows[0], z = rows[rows.length - 1];
+    for (const [id, v] of [['v-brl', (z.brl / a.brl - 1) * 100], ['v-usd', (z.usd / a.usd - 1) * 100], ['v-fx', (z.fx / a.fx - 1) * 100]]) {
+      const e = $(id); e.textContent = `${pct.format(v)}%`; e.className = v >= 0 ? 'up' : 'down';
+    }
+    const intra = state.p === '1d' || state.p === '1w';
+    const modo = state.m;
+    const W = fig.clientWidth || 600, H = fig.clientHeight || 320, narrow = W < 520;
+    const m = {t: 16, r: modo === 'usdfx' ? 72 : 16, b: 28, l: modo === 'usdfx' ? 70 : 78};
+    const xi = d3.scaleLinear().domain([0, rows.length - 1]).range([m.l, W - m.r]);
+    const xt = d3.scaleTime().domain([a.x, z.x]).range([m.l, W - m.r]);
+    const X = (r) => (intra ? xi(r.i) : xt(r.x));
+    const L = (r) => (modo === 'brl' ? r.brl : r.usd);
+    const yL = d3.scaleLinear().domain(d3.extent(rows, L)).nice().range([H - m.b, m.t]);
+    const yR = d3.scaleLinear().domain(d3.extent(rows, (r) => r.fx)).nice().range([H - m.b, m.t]);
+    const fmtDay = d3.timeFormat('%d/%m'), fmtHM = d3.timeFormat('%H:%M'), dayKey = d3.timeFormat('%Y-%m-%d');
+    const fmtX = state.p === '1d' ? fmtHM : state.p === '5y' ? d3.timeFormat('%Y') : (state.p === '6m' || state.p === '1y') ? (d) => `${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}` : fmtDay;
+    const fmtTip = intra ? d3.timeFormat('%d/%m %H:%M') : d3.timeFormat('%d/%m/%Y');
+    let xAxis;
+    if (intra) {
+      let ticks;
+      if (state.p === '1w') ticks = rows.filter((r, i) => i === 0 || dayKey(r.x) !== dayKey(rows[i - 1].x)).map((r) => r.i);
+      else { const step = Math.max(1, Math.ceil(rows.length / (narrow ? 3 : 6))); ticks = rows.filter((r) => r.i % step === 0).map((r) => r.i); }
+      xAxis = d3.axisBottom(xi).tickValues(ticks).tickFormat((i) => fmtX(rows[i].x));
+    } else xAxis = d3.axisBottom(xt).ticks(narrow ? 3 : 6).tickFormat(fmtX);
+    const svg = d3.select(fig).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', modo === 'brl' ? `UBER em reais, de ${brl.format(a.brl)} a ${brl.format(z.brl)}` : `UBER de ${usd.format(a.usd)} a ${usd.format(z.usd)}; dólar de ${fx4.format(a.fx)} a ${fx4.format(z.fx)}`);
+    svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(xAxis.tickSizeOuter(0))
+      .call((g) => g.selectAll('.domain,line').attr('stroke', 'var(--line)'));
+    svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(yL).ticks(5).tickFormat(modo === 'brl' ? (v) => brl.format(v) : (v) => usd.format(v)).tickSize(-(W - m.l - m.r)))
+      .call((g) => g.select('.domain').remove()).call((g) => g.selectAll('line').attr('stroke', 'var(--line)').attr('stroke-opacity', .6));
+    if (modo === 'usdfx') {
+      svg.append('g').attr('transform', `translate(${W - m.r},0)`).call(d3.axisRight(yR).ticks(5).tickFormat((v) => 'R$ ' + v.toFixed(2).replace('.', ',')).tickSize(0).tickPadding(8)).call((g) => g.select('.domain').remove());
+      svg.append('path').datum(rows).attr('class', 'line').attr('fill', 'none').attr('stroke', 'var(--fx)').attr('stroke-width', 2).attr('d', d3.line().x(X).y((r) => yR(r.fx)));
+    }
+    svg.append('path').datum(rows).attr('class', 'line').attr('fill', 'none').attr('stroke', 'var(--accent)').attr('stroke-width', 2.2).attr('d', d3.line().x(X).y((r) => yL(L(r))));
+    const d0 = svg.append('circle').attr('r', 4.5).attr('fill', 'var(--accent)').attr('display', 'none');
+    const d1 = svg.append('circle').attr('r', 4.5).attr('fill', 'var(--fx)').attr('display', 'none');
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true; fig.append(tip);
+    const bis = d3.bisector((r) => r.x).center;
+    const move = (ev) => {
+      const [px] = d3.pointer(ev, svg.node());
+      const r = intra ? rows[Math.max(0, Math.min(rows.length - 1, Math.round(xi.invert(px))))] : rows[bis(rows, xt.invert(px))];
+      d0.attr('display', null).attr('cx', X(r)).attr('cy', yL(L(r)));
+      if (modo === 'usdfx') d1.attr('display', null).attr('cx', X(r)).attr('cy', yR(r.fx));
+      tip.hidden = false; tip.replaceChildren();
+      const s = document.createElement('span'); s.textContent = fmtTip(r.x);
+      const l1 = document.createElement('div'); l1.textContent = brl.format(r.brl);
+      const l2 = document.createElement('div'); l2.textContent = `${usd.format(r.usd)} × ${fx4.format(r.fx)}`;
+      tip.append(s, l1, l2);
+      tip.style.left = `${Math.min(Math.max(X(r) + 12, 0), W - tip.offsetWidth - 4)}px`;
+      tip.style.top = `${Math.max(Math.min(yL(L(r)) - 72, H - tip.offsetHeight - 4), 4)}px`;
+    };
+    svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', Math.max(W - m.l - m.r, 0)).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+      .on('pointermove', move).on('pointerdown', move).on('pointerleave', () => { tip.hidden = true; d0.attr('display', 'none'); d1.attr('display', 'none'); });
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(`data.json?t=${Date.now()}`, {cache: 'no-store'});
+      if (!r.ok) throw new Error(r.status);
+      DATA = await r.json();
+      renderQuote(); renderNews(); renderChart();
+    } catch (e) {
+      if (!DATA) { const f = $('fig'); f.replaceChildren(); const m = document.createElement('div'); m.className = 'empty'; m.textContent = 'Não foi possível carregar os dados.'; f.append(m); }
+    }
+  }
+
+  for (const b of document.querySelectorAll('[data-p]')) b.addEventListener('click', () => { state.p = b.dataset.p; save(); renderChart(); });
+  for (const b of document.querySelectorAll('[data-m]')) b.addEventListener('click', () => { state.m = b.dataset.m; save(); renderChart(); });
+  function save() { try { localStorage.setItem('uberbrl', JSON.stringify(state)); } catch (e) {} }
+  new ResizeObserver(() => { if (DATA) renderChart(); }).observe($('fig'));
+  load();
+  setInterval(() => { if (!document.hidden) load(); }, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+}
+</script>
+</body>
+</html>

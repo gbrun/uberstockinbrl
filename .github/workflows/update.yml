@@ -1,0 +1,47 @@
+name: Atualizar cotações e publicar
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # o GitHub roda a cada ~5–15 min, conforme a fila
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write   # só para manter o agendamento ativo (ver último passo)
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Buscar dados no Yahoo Finance
+        run: python3 scripts/fetch_data.py site/data.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      # O GitHub desliga agendamentos de repositórios sem atividade há 60 dias.
+      # Reativar o próprio workflow reinicia essa contagem, sem precisar de commits.
+      - name: Manter agendamento ativo
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" || true
