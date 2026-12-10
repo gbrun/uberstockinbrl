@@ -96,7 +96,8 @@ def build():
         time.sleep(1)
 
     def peer_avg(k):
-        v = [x[k] for x in peers.values() if x[k] is not None and x[k] > 0]
+        # múltiplos acima de 100× (lucro perto de zero) não dizem nada e distorcem a média
+        v = [x[k] for x in peers.values() if x[k] is not None and 0 < x[k] <= 100]
         return sum(v) / len(v) if v else None
 
     fpe, eve = num(info.get("forwardPE")), num(info.get("enterpriseToEbitda"))
@@ -110,7 +111,7 @@ def build():
         s_val = "neu"
     valuation = {
         "signal": s_val,
-        "rule": "Favorável se o P/L projetado e o EV/EBITDA estão 10% ou mais abaixo da média de Lyft e DoorDash; desfavorável se ambos estão 10% ou mais acima.",
+        "rule": "Favorável se o P/L projetado e o EV/EBITDA estão 10% ou mais abaixo da média de Lyft e DoorDash; desfavorável se ambos estão 10% ou mais acima. Múltiplos acima de 100× ficam fora da média.",
         "trailing_pe": num(info.get("trailingPE")), "forward_pe": fpe, "ev_ebitda": eve,
         "ps": num(info.get("priceToSalesTrailing12Months")), "market_cap": num(info.get("marketCap")),
         "peers": peers, "peer_forward_pe": fpe_p, "peer_ev_ebitda": eve_p,
