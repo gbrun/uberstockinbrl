@@ -46,14 +46,27 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
 .tip span{display:block;color:var(--muted)}
 .var{margin:0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .var b{font-weight:600;white-space:nowrap}
-.news{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
-.news h2{font-size:20px;font-weight:600;margin:0 0 8px}
-.news ul{list-style:none;margin:0;padding:0}
-.news li{padding:11px 0;border-top:1px solid var(--line)}
-.news li:last-child{border-bottom:1px solid var(--line)}
-.news a{color:var(--ink);text-decoration:none;font-weight:500;line-height:1.35}
-.news a:hover{text-decoration:underline}
-.news small{display:block;margin-top:3px;color:var(--muted);font-size:13px}
+.sec h2{font-size:22px;font-weight:600;margin:0}
+.sec>p{margin:4px 0 0;color:var(--muted);font-size:14px;max-width:80ch}
+.score{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);white-space:nowrap}
+.chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.chip.fav{color:var(--ok)}.chip.neu{color:var(--muted)}.chip.desf{color:var(--bad)}.chip.ctx{color:var(--fx)}
+.blocks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin-top:12px}
+.blk{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.blk header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.blk h3{margin:0;font-size:16px;font-weight:600}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:0;font-size:14px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.rule{margin:auto 0 0;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.pos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:12px}
+.pos form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.pos label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.pos input{font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:44px;font-variant-numeric:tabular-nums;width:100%}
+.pos input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.pos .note{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+.disc{font-size:13px;color:var(--muted);margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--accent);background:var(--panel);border-radius:0 8px 8px 0;max-width:90ch}
 .foot{font-size:13px;color:var(--muted);margin:0;max-width:80ch}
 @media(prefers-reduced-motion:no-preference){.fig svg path.line{transition:opacity .3s}}
 </style>
@@ -87,12 +100,30 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
     <p class="var">No período: UBER em R$ <b id="v-brl">—</b> · em US$ <b id="v-usd">—</b> · dólar <b id="v-fx">—</b></p>
   </section>
 
-  <section class="news" aria-label="Notícias">
-    <div><h2>Notícias da Uber</h2><ul id="n-uber"><li><small>Carregando…</small></li></ul></div>
-    <div><h2>Notícias do dólar</h2><ul id="n-dolar"><li><small>Carregando…</small></li></ul></div>
+  <section class="sec" aria-label="Fundamentos e mercado" id="fundamentos">
+    <h2>Fundamentos e mercado</h2>
+    <p>Seis blocos com os números e um sinal por bloco, cada um com a regra que o gerou. Recalculado uma vez por dia (<span id="fu-gen">—</span>).</p>
+    <div class="score" id="fu-score"></div>
+    <div class="blocks" id="fu-blocks"><div class="blk"><p class="rule">Carregando…</p></div></div>
+    <p class="disc">Isto não é recomendação de investimento: são regras mecânicas aplicadas a dados públicos do Yahoo Finance, que podem estar atrasados ou incompletos. Os sinais não conhecem seu preço médio, prazo, impostos nem quanto do seu patrimônio já está na ação. Funcionários e pessoas com acesso a informação privilegiada devem seguir as janelas e políticas de negociação da empresa.</p>
   </section>
 
-  <p class="foot">Dados do Yahoo Finance, atualizados por uma automação do GitHub a cada 5–15 minutos (dados de <span id="f-gen">—</span>). Horários no fuso do seu navegador. Em 1D e 1S, cada ponto usa o dólar daquele momento; nos períodos maiores, o último fechamento do dólar até aquela data. A variação em R$ compara com o fechamento anterior da ação × o fechamento anterior do dólar.</p>
+  <section class="sec" aria-label="Minha posição" id="posicao">
+    <h2>Minha posição</h2>
+    <p>Preencha para ver o resultado e o peso da posição. Fica só neste navegador: nada é enviado nem publicado.</p>
+    <div class="pos">
+      <form id="pos-form" autocomplete="off">
+        <label>Quantidade de ações<input id="p-qty" inputmode="decimal" placeholder="0"></label>
+        <label>Preço médio (US$)<input id="p-px" inputmode="decimal" placeholder="0,00"></label>
+        <label>Dólar médio na compra (R$)<input id="p-fx" inputmode="decimal" placeholder="0,0000"></label>
+        <label>Patrimônio total (R$, opcional)<input id="p-tot" inputmode="decimal" placeholder="0,00"></label>
+        <p class="note">Use vírgula ou ponto para decimais. Para ações recebidas como remuneração, use o preço e o dólar da data em que foram liberadas.</p>
+      </form>
+      <div class="blk"><dl class="kv" id="pos-kv"></dl></div>
+    </div>
+  </section>
+
+  <p class="foot">Dados do Yahoo Finance. Cotações atualizadas a cada ~5 minutos durante o pregão (dados de <span id="f-gen">—</span>). Horários no fuso do seu navegador. Em 1D e 1S, cada ponto usa o dólar daquele momento; nos períodos maiores, o último fechamento do dólar até aquela data. A variação em R$ compara com o fechamento anterior da ação × o fechamento anterior do dólar.</p>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -138,21 +169,6 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
     const ago = min < 1 ? '(agora há pouco)' : min < 60 ? `(há ${min} min)` : min < 1440 ? `(há ${Math.floor(min / 60)} h ${min % 60} min)` : `(há ${Math.floor(min / 1440)} dia${min >= 2880 ? 's' : ''})`;
     set('s-ago', DATA.quote.market_open ? ago : `${ago} · fora do pregão, volta a atualizar na próxima abertura da bolsa`);
     $('stamp').classList.toggle('velho', DATA.quote.market_open && min > 20);
-  }
-
-  function renderNews() {
-    for (const [key, id] of [['uber', 'n-uber'], ['dolar', 'n-dolar']]) {
-      const ul = $(id); ul.replaceChildren();
-      const list = (DATA.news && DATA.news[key]) || [];
-      if (!list.length) { const li = document.createElement('li'); const s = document.createElement('small'); s.textContent = 'Nenhuma notícia recente.'; li.append(s); ul.append(li); continue; }
-      for (const n of list.slice(0, 6)) {
-        if (!/^https?:\/\//.test(n.link || '')) continue;
-        const li = document.createElement('li');
-        const a = document.createElement('a'); a.href = n.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = n.title;
-        const s = document.createElement('small'); s.textContent = `${n.publisher || ''}${n.time ? ' · ' + dt(n.time) : ''}`;
-        li.append(a, s); ul.append(li);
-      }
-    }
   }
 
   function renderChart() {
@@ -225,7 +241,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
       const r = await fetch(`data.json?t=${Date.now()}`, {cache: 'no-store'});
       if (!r.ok) throw new Error(r.status);
       DATA = await r.json();
-      renderQuote(); renderNews(); renderChart();
+      renderQuote(); renderChart(); window.dispatchEvent(new CustomEvent('ub:data', {detail: DATA}));
     } catch (e) {
       if (!DATA) { const f = $('fig'); f.replaceChildren(); const m = document.createElement('div'); m.className = 'empty'; m.textContent = 'Não foi possível carregar os dados.'; f.append(m); }
     }
@@ -241,5 +257,6 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
 </script>
+<script src="fund.js"></script>
 </body>
 </html>

@@ -141,10 +141,6 @@ def main():
             "market_open": is_open,
         },
         "series": series,
-        "news": {
-            "uber": news("UBER"),
-            "dolar": news("BRL=X"),
-        },
     }
     if not data["quote"]["uber_usd"] or not data["quote"]["usdbrl"]:
         raise RuntimeError("Cotação vazia; mantendo o data.json anterior.")

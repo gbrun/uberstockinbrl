@@ -62,6 +62,10 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         run: python scripts/fetch_data.py site/data.json
 
+      - name: Fundamentos (no máximo 1 vez por dia; num push, sempre)
+        if: steps.gate.outputs.run == 'true'
+        run: python scripts/fundamentals.py site/fundamentals.json ${{ github.event_name == 'push' && '--force' || '' }}
+
       - uses: actions/configure-pages@v5
         if: steps.gate.outputs.run == 'true'
 
