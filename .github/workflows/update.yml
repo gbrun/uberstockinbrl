@@ -4,7 +4,7 @@ on:
   schedule:
     # Seg–sex, 13h–21h59 UTC: cobre o pregão da NYSE no horário de verão e no de inverno.
     # O passo "Pregão aberto?" filtra o horário exato em Nova York.
-    - cron: "*/5 13-21 * * 1-5"
+    - cron: "3-58/5 13-21 * * 1-5"   # minutos quebrados: o GitHub descarta mais agendamentos em :00
   workflow_dispatch:
   push:
     branches: [main]
