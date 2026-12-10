@@ -18,6 +18,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-u
 .wrap{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px);display:grid;gap:28px}
 h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;letter-spacing:-.01em}
 .lede{margin:8px 0 0;color:var(--muted);max-width:70ch}
+.stamp{margin:6px 0 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stamp b{color:var(--ink);font-weight:600}
+.stamp.velho b{color:var(--bad)}
 .lede b{color:var(--ink);font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
 @media(min-width:780px){.tiles{grid-template-columns:1.4fr 1fr 1fr}}
@@ -60,6 +63,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
   <header>
     <h1>UBER em reais</h1>
     <p class="lede">Uma ação da Uber vale <b id="l-brl">—</b>: <b id="l-usd">—</b> × <b id="l-fx">—</b> por dólar. <span id="l-mkt"></span></p>
+    <p class="stamp" id="stamp">Atualizado em <b id="s-when">—</b> <span id="s-ago"></span></p>
   </header>
 
   <section class="tiles" aria-label="Cotações">
@@ -124,6 +128,16 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
     signed('t-usd-c', q.uber_usd - q.uber_prev, (q.uber_usd / q.uber_prev - 1) * 100, (v) => usd.format(v), 'vs. fechamento anterior');
     signed('t-fx-c', q.usdbrl - q.usdbrl_prev, (q.usdbrl / q.usdbrl_prev - 1) * 100, (v) => fx4.format(v), 'vs. fechamento anterior');
     set('f-gen', dt(DATA.generated_at));
+    renderStamp();
+  }
+
+  function renderStamp() {
+    if (!DATA) return;
+    const min = Math.max(0, Math.round((Date.now() / 1000 - DATA.generated_at) / 60));
+    set('s-when', dt(DATA.generated_at));
+    const ago = min < 1 ? '(agora há pouco)' : min < 60 ? `(há ${min} min)` : min < 1440 ? `(há ${Math.floor(min / 60)} h ${min % 60} min)` : `(há ${Math.floor(min / 1440)} dia${min >= 2880 ? 's' : ''})`;
+    set('s-ago', DATA.quote.market_open ? ago : `${ago} · fora do pregão, volta a atualizar na próxima abertura da bolsa`);
+    $('stamp').classList.toggle('velho', DATA.quote.market_open && min > 20);
   }
 
   function renderNews() {
@@ -223,6 +237,7 @@ h1{font-size:clamp(32px,5vw,46px);line-height:1.05;font-weight:600;margin:0;lett
   new ResizeObserver(() => { if (DATA) renderChart(); }).observe($('fig'));
   load();
   setInterval(() => { if (!document.hidden) load(); }, 60000);
+  setInterval(renderStamp, 15000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 }
 </script>

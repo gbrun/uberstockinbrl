@@ -1,10 +1,13 @@
 name: Atualizar cotações e publicar
 
+# Como roda:
+# - Cada execução, ao terminar, agenda a próxima disparando este mesmo workflow
+#   (a cada 5 min no pregão; fora dele, espera até a próxima abertura).
+# - O cron abaixo é só reserva: o agendamento do GitHub atrasa ou pula execuções,
+#   então ele serve para religar a corrente se ela parar.
 on:
   schedule:
-    # Seg–sex, 13h–21h59 UTC: cobre o pregão da NYSE no horário de verão e no de inverno.
-    # O passo "Pregão aberto?" filtra o horário exato em Nova York.
-    - cron: "3-58/5 13-21 * * 1-5"   # minutos quebrados: o GitHub descarta mais agendamentos em :00
+    - cron: "3-58/5 13-21 * * 1-5"
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,23 +16,24 @@ permissions:
   contents: read
   pages: write
   id-token: write
-  actions: write   # só para manter o agendamento ativo (ver último passo)
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
+  actions: write   # para disparar a próxima execução e manter o agendamento ativo
 
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      ran: ${{ steps.gate.outputs.run }}
     steps:
       - name: Pregão aberto?
         id: gate
         run: |
-          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "${{ github.event_name }}" = "push" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           from datetime import datetime
           from zoneinfo import ZoneInfo
@@ -70,10 +74,50 @@ jobs:
         if: steps.gate.outputs.run == 'true'
         uses: actions/deploy-pages@v4
 
+  agendar-proxima:
+    needs: build-deploy
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    # Só uma corrente viva: uma execução nova cancela a espera da anterior.
+    concurrency:
+      group: corrente
+      cancel-in-progress: true
+    steps:
+      - name: Esperar até a próxima atualização
+        run: |
+          secs=$(python3 - <<'PY'
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          tz = ZoneInfo("America/New_York")
+          now = datetime.now(tz)
+          def aberto(t):
+              m = t.hour * 60 + t.minute
+              return t.weekday() < 5 and 9 * 60 + 25 <= m <= 16 * 60 + 15
+          prox = now + timedelta(minutes=4)  # + ~1 min de execução = ~5 min
+          if not aberto(prox):
+              # próxima abertura (9h25 do próximo dia útil)
+              d = now
+              while True:
+                  cand = d.replace(hour=9, minute=25, second=0, microsecond=0)
+                  if cand > now and cand.weekday() < 5:
+                      prox = cand
+                      break
+                  d = (d + timedelta(days=1)).replace(hour=0, minute=0)
+          # um job pode durar no máximo 6 h; acima disso, dorme 5h30 e encadeia de novo
+          print(int(min((prox - now).total_seconds(), 5.5 * 3600)))
+          PY
+          )
+          echo "Próxima execução em ${secs}s"
+          sleep "$secs"
+
+      - name: Disparar a próxima execução
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main
+
       # O GitHub desliga agendamentos de repositórios sem atividade há 60 dias.
-      # Reativar o próprio workflow reinicia essa contagem, sem precisar de commits.
       - name: Manter agendamento ativo
-        if: github.event_name == 'schedule'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" || true
